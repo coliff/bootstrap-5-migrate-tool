@@ -25,6 +25,141 @@ const BOOTSTRAP_SRI = {
   'js/bootstrap.bundle.min.js': 'sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI',
 };
 
+/** Bootstrap 4 class names and their Bootstrap 5 replacements. An empty string removes the class. */
+const CLASS_NAMES = {
+  'badge-danger': 'text-bg-danger',
+  'badge-dark': 'text-bg-dark',
+  'badge-info': 'text-bg-info',
+  'badge-light': 'text-bg-light',
+  'badge-pill': 'rounded-pill',
+  'badge-primary': 'text-bg-primary',
+  'badge-secondary': 'text-bg-secondary',
+  'badge-success': 'text-bg-success',
+  'badge-warning': 'text-bg-warning',
+  'border-left': 'border-start',
+  'border-left-0': 'border-start-0',
+  'border-right': 'border-end',
+  'border-right-0': 'border-end-0',
+  close: 'btn-close',
+  'custom-checkbox': '',
+  'custom-control': 'form-check',
+  'custom-control-inline': 'form-check-inline',
+  'custom-control-input': 'form-check-input',
+  'custom-control-label': 'form-check-label',
+  'custom-file-input': 'form-control',
+  'custom-file-label': 'form-label',
+  'custom-radio': '',
+  'custom-range': 'form-range',
+  'custom-select': 'form-select',
+  'custom-select-lg': 'form-select-lg',
+  'custom-select-sm': 'form-select-sm',
+  'custom-switch': 'form-switch',
+  dropleft: 'dropstart',
+  dropright: 'dropend',
+  'embed-responsive': 'ratio',
+  'embed-responsive-16by9': 'ratio-16x9',
+  'embed-responsive-1by1': 'ratio-1x1',
+  'embed-responsive-21by9': 'ratio-21x9',
+  'embed-responsive-4by3': 'ratio-4x3',
+  'embed-responsive-item': '',
+  'font-italic': 'fst-italic',
+  'font-weight-bold': 'fw-bold',
+  'font-weight-bolder': 'fw-bolder',
+  'font-weight-light': 'fw-light',
+  'font-weight-lighter': 'fw-lighter',
+  'font-weight-normal': 'fw-normal',
+  'form-control-file': 'form-control',
+  'form-control-range': 'form-range',
+  'form-group': 'mb-3',
+  'form-inline': 'd-flex align-items-center',
+  'form-row': 'row',
+  jumbotron: 'bg-light mb-4 rounded-2 py-5 px-3',
+  'jumbotron-fluid': 'rounded-0 px-0',
+  media: 'd-flex',
+  'media-body': 'flex-grow-1',
+  'no-gutters': 'g-0',
+  'pre-scrollable': 'overflow-y-scroll',
+  'rounded-left': 'rounded-start',
+  'rounded-lg': 'rounded-3',
+  'rounded-right': 'rounded-end',
+  'rounded-sm': 'rounded-1',
+  'sr-only': 'visually-hidden',
+  'sr-only-focusable': 'visually-hidden-focusable',
+  'text-hide': 'd-none',
+  'text-monospace': 'font-monospace',
+};
+
+/** Classes that are renamed only on a <select> */
+const SELECT_CLASS_NAMES = {
+  'form-control': 'form-select',
+  'form-control-lg': 'form-select-lg',
+  'form-control-sm': 'form-select-sm',
+};
+
+const DATA_NAMES =
+  '(?:animation|autohide|backdrop|boundary|container|content|custom-class|delay|dismiss|display|html|interval|keyboard|offset|parent|pause|placement|popper-config|reference|ride|selector|slide(?:-to)?|spy|target|template|title|toggle|touch|trigger|wrap)';
+const DATA_ATTRIBUTE = new RegExp(`(?<=\\s)data-(?=${DATA_NAMES}=)`, 'g');
+const DATA_ATTRIBUTE_SELECTOR = new RegExp(`\\[data-(?=${DATA_NAMES}(?:\\]|[~|^$*]?=))`, 'g');
+
+/** Template code such as <?php ?>, <%= %>, {{ }}, {% %} and ${ }. It may contain quotes and ">" and is never changed. */
+const TEMPLATE_CODE = '<\\?(?:(?!\\?>)[^])*\\?>|<%(?:(?!%>)[^])*%>|\\{\\{(?:(?!\\}\\})[^])*\\}\\}|\\{%(?:(?!%\\})[^])*%\\}|\\$\\{[^}]*\\}';
+const TEMPLATE_START = '<[?%]|\\{[{%]|\\$\\{';
+/** Inside of a tag. A ">" that follows a space, "=" or "-" is an operator or arrow, not the end of the tag. */
+const TAG_CONTENT = `(?:${TEMPLATE_CODE}|(?!${TEMPLATE_START}|<[a-z])[^>]|(?<=[\\s=-])>)*?`;
+
+/** The class attribute of a tag, but not a binding or lookalike such as :class, ng-class or data-class */
+const CLASS_ATTRIBUTE = new RegExp(`(<([a-z][\\w:-]*)(?=\\s)${TAG_CONTENT})((?:\\s|(?<=[}>]))class\\s*=\\s*)(["'])((?:${TEMPLATE_CODE}|(?!\\4|${TEMPLATE_START})[^])*)\\4`, 'gi');
+/** Template code, or a class name that is not a variable, function call, property or quoted string of its own */
+const CLASS_TOKEN = new RegExp(`${TEMPLATE_CODE}|(\\s*)(?<![\\w.@$[-])(?!(?<=["'])[\\w-]+["'])([a-z][\\w-]*)(?![\\w(-]|\\.\\w)`, 'g');
+
+/** Bytes of the multiplication sign, in UTF-8 and in latin1 */
+const TIMES = '(?:&times;|&#215;|&#x0*d7;|\\xc3\\x97|\\xd7)';
+const CLOSE_BUTTON = new RegExp(
+  `(<([a-z][\\w:-]*)(?=\\s)${TAG_CONTENT}\\sclass\\s*=\\s*["'](?:[^"'>]*\\s)?btn-close(?=[\\s"'])${TAG_CONTENT}>\\s*)(?:<span(?:\\s[^>]*)?>\\s*${TIMES}\\s*</span>|${TIMES})(?=\\s*</\\2>)`,
+  'gi',
+);
+
+/** Returns the Bootstrap 5 replacement for one class name, or undefined when it does not change */
+function migrateClass(name, tagName, allNames) {
+  if (tagName === 'select' && Object.hasOwn(SELECT_CLASS_NAMES, name)) {
+    return SELECT_CLASS_NAMES[name];
+  }
+  if (name === 'sr-only' && allNames.includes('sr-only-focusable')) {
+    return '';
+  }
+  if (name === 'width') {
+    return allNames.includes('collapse') || allNames.includes('collapsing') ? 'collapse-horizontal' : undefined;
+  }
+  if (Object.hasOwn(CLASS_NAMES, name)) {
+    return CLASS_NAMES[name];
+  }
+  const directional = name.match(/^(dropdown-menu|float|text)(-(?:sm|md|lg|xl))?-(left|right)$/);
+  if (directional) {
+    return directional[1] + (directional[2] || '') + (directional[3] === 'left' ? '-start' : '-end');
+  }
+  const spacing = name.match(/^([mp])([lr])(-(?:(?:sm|md|lg|xl)-)?(?:[0-5]|auto|n[1-5]))$/);
+  if (spacing) {
+    return spacing[1] + (spacing[2] === 'l' ? 's' : 'e') + spacing[3];
+  }
+  return undefined;
+}
+
+/** Migrates the value of one class attribute */
+function migrateClasses(classes, tagName) {
+  const allNames = classes.split(/\s+/);
+  let changed = 0;
+  const migrated = classes.replace(CLASS_TOKEN, function (match, space, name) {
+    const replacement = name && migrateClass(name, tagName, allNames);
+    if (replacement === undefined) {
+      return match;
+    }
+    changed++;
+    return replacement && space + replacement;
+  });
+  // A removed first class leaves its separator behind
+  return { classes: changed && !/^\s/.test(classes) ? migrated.trimStart() : migrated, changed };
+}
+
 function migrate() {
   const options = parseArgs();
 
@@ -36,11 +171,12 @@ function migrate() {
 
   return (
     /** when overwrite flag is true, set base option */
-    src([`${options.src}/${options.defaultFileGlob}`], { base: options.overwrite ? './' : undefined })
+    /** latin1 maps every byte to one character and back, so files in any encoding (and any BOM) are written back unharmed */
+    src([`${options.src}/${options.defaultFileGlob}`], { base: options.overwrite ? './' : undefined, encoding: 'latin1' })
       // CDNJS CSS
       .pipe(
         replace(
-          /(href=["'])(https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/(?:twitter-)?bootstrap\/4\.\d+\.\d+\/(?:dist\/)?css\/bootstrap(\.min)?\.css)(["'])/g,
+          /(href=["'])((?:https?:)?\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/(?:twitter-)?bootstrap\/4(?:\.\d+){0,2}(?:-[\w.]+)?\/(?:dist\/)?css\/bootstrap(\.min)?\.css)(["'])/g,
           function (match, p1, p2, p3, p4) {
             CDNLinksChanged++;
             return p1 + 'https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.8/css/bootstrap.min.css' + p4;
@@ -49,21 +185,27 @@ function migrate() {
       )
       // JSDelivr CSS
       .pipe(
-        replace(/(href=["'])(https:\/\/cdn\.jsdelivr\.net\/npm\/bootstrap@4\.\d+\.\d+\/dist\/css\/bootstrap(\.min)?\.css)(["'])/g, function (match, p1, p2, p3, p4) {
-          CDNLinksChanged++;
-          return p1 + 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css' + p4;
-        }),
+        replace(
+          /(href=["'])((?:https?:)?\/\/cdn\.jsdelivr\.net\/npm\/bootstrap@4(?:\.\d+){0,2}(?:-[\w.]+)?\/dist\/css\/bootstrap(\.min)?\.css)(["'])/g,
+          function (match, p1, p2, p3, p4) {
+            CDNLinksChanged++;
+            return p1 + 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css' + p4;
+          },
+        ),
       )
       // StackPath / MaxCDN CSS
       .pipe(
-        replace(/(href=["'])(https:\/\/(?:stackpath|maxcdn)\.bootstrapcdn\.com\/bootstrap\/4\.\d+\.\d+\/css\/bootstrap(\.min)?\.css)(["'])/g, function (match, p1, p2, p3, p4) {
-          CDNLinksChanged++;
-          return p1 + 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css' + p4;
-        }),
+        replace(
+          /(href=["'])((?:https?:)?\/\/(?:stackpath|maxcdn)\.bootstrapcdn\.com\/bootstrap\/4(?:\.\d+){0,2}(?:-[\w.]+)?\/css\/bootstrap(\.min)?\.css)(["'])/g,
+          function (match, p1, p2, p3, p4) {
+            CDNLinksChanged++;
+            return p1 + 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css' + p4;
+          },
+        ),
       )
       // UNPKG CSS
       .pipe(
-        replace(/(href=["'])(https:\/\/unpkg\.com\/bootstrap@4\.\d+\.\d+\/dist\/css\/bootstrap(\.min)?\.css)(["'])/g, function (match, p1, p2, p3, p4) {
+        replace(/(href=["'])((?:https?:)?\/\/unpkg\.com\/bootstrap@4(?:\.\d+){0,2}(?:-[\w.]+)?\/dist\/css\/bootstrap(\.min)?\.css)(["'])/g, function (match, p1, p2, p3, p4) {
           CDNLinksChanged++;
           return p1 + 'https://unpkg.com/bootstrap@5.3.8/dist/css/bootstrap.min.css' + p4;
         }),
@@ -71,7 +213,7 @@ function migrate() {
       // CDNJS JS
       .pipe(
         replace(
-          /(src=["'])(https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/(?:twitter-)?bootstrap\/4\.\d+\.\d+\/(?:dist\/)?js\/bootstrap(\.min)?\.js)(["'])/g,
+          /(src=["'])((?:https?:)?\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/(?:twitter-)?bootstrap\/4(?:\.\d+){0,2}(?:-[\w.]+)?\/(?:dist\/)?js\/bootstrap(\.min)?\.js)(["'])/g,
           function (match, p1, p2, p3, p4) {
             CDNLinksChanged++;
             return p1 + 'https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.8/js/bootstrap.min.js' + p4;
@@ -80,21 +222,27 @@ function migrate() {
       )
       // JSDelivr JS
       .pipe(
-        replace(/(src=["'])(https:\/\/cdn\.jsdelivr\.net\/npm\/bootstrap@4\.\d+\.\d+\/dist\/js\/bootstrap(\.min)?\.js)(["'])/g, function (match, p1, p2, p3, p4) {
-          CDNLinksChanged++;
-          return p1 + 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.min.js' + p4;
-        }),
+        replace(
+          /(src=["'])((?:https?:)?\/\/cdn\.jsdelivr\.net\/npm\/bootstrap@4(?:\.\d+){0,2}(?:-[\w.]+)?\/dist\/js\/bootstrap(\.min)?\.js)(["'])/g,
+          function (match, p1, p2, p3, p4) {
+            CDNLinksChanged++;
+            return p1 + 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.min.js' + p4;
+          },
+        ),
       )
       // StackPath / MaxCDN JS
       .pipe(
-        replace(/(src=["'])(https:\/\/(?:stackpath|maxcdn)\.bootstrapcdn\.com\/bootstrap\/4\.\d+\.\d+\/js\/bootstrap(\.min)?\.js)(["'])/g, function (match, p1, p2, p3, p4) {
-          CDNLinksChanged++;
-          return p1 + 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.min.js' + p4;
-        }),
+        replace(
+          /(src=["'])((?:https?:)?\/\/(?:stackpath|maxcdn)\.bootstrapcdn\.com\/bootstrap\/4(?:\.\d+){0,2}(?:-[\w.]+)?\/js\/bootstrap(\.min)?\.js)(["'])/g,
+          function (match, p1, p2, p3, p4) {
+            CDNLinksChanged++;
+            return p1 + 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.min.js' + p4;
+          },
+        ),
       )
       // UNPKG JS
       .pipe(
-        replace(/(src=["'])(https:\/\/unpkg\.com\/bootstrap@4\.\d+\.\d+\/dist\/js\/bootstrap(\.min)?\.js)(["'])/g, function (match, p1, p2, p3, p4) {
+        replace(/(src=["'])((?:https?:)?\/\/unpkg\.com\/bootstrap@4(?:\.\d+){0,2}(?:-[\w.]+)?\/dist\/js\/bootstrap(\.min)?\.js)(["'])/g, function (match, p1, p2, p3, p4) {
           CDNLinksChanged++;
           return p1 + 'https://unpkg.com/bootstrap@5.3.8/dist/js/bootstrap.min.js' + p4;
         }),
@@ -102,7 +250,7 @@ function migrate() {
       // CDNJS Bundle JS
       .pipe(
         replace(
-          /(src=["'])(https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/(?:twitter-)?bootstrap\/4\.\d+\.\d+\/(?:dist\/)?js\/bootstrap\.bundle(\.min)?\.js)(["'])/g,
+          /(src=["'])((?:https?:)?\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/(?:twitter-)?bootstrap\/4(?:\.\d+){0,2}(?:-[\w.]+)?\/(?:dist\/)?js\/bootstrap\.bundle(\.min)?\.js)(["'])/g,
           function (match, p1, p2, p3, p4) {
             CDNLinksChanged++;
             return p1 + 'https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.8/js/bootstrap.bundle.min.js' + p4;
@@ -111,15 +259,18 @@ function migrate() {
       )
       // JSDelivr Bundle JS
       .pipe(
-        replace(/(src=["'])(https:\/\/cdn\.jsdelivr\.net\/npm\/bootstrap@4\.\d+\.\d+\/dist\/js\/bootstrap\.bundle(\.min)?\.js)(["'])/g, function (match, p1, p2, p3, p4) {
-          CDNLinksChanged++;
-          return p1 + 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js' + p4;
-        }),
+        replace(
+          /(src=["'])((?:https?:)?\/\/cdn\.jsdelivr\.net\/npm\/bootstrap@4(?:\.\d+){0,2}(?:-[\w.]+)?\/dist\/js\/bootstrap\.bundle(\.min)?\.js)(["'])/g,
+          function (match, p1, p2, p3, p4) {
+            CDNLinksChanged++;
+            return p1 + 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js' + p4;
+          },
+        ),
       )
       // StackPath / MaxCDN Bundle JS
       .pipe(
         replace(
-          /(src=["'])(https:\/\/(?:stackpath|maxcdn)\.bootstrapcdn\.com\/bootstrap\/4\.\d+\.\d+\/js\/bootstrap\.bundle(\.min)?\.js)(["'])/g,
+          /(src=["'])((?:https?:)?\/\/(?:stackpath|maxcdn)\.bootstrapcdn\.com\/bootstrap\/4(?:\.\d+){0,2}(?:-[\w.]+)?\/js\/bootstrap\.bundle(\.min)?\.js)(["'])/g,
           function (match, p1, p2, p3, p4) {
             CDNLinksChanged++;
             return p1 + 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js' + p4;
@@ -128,7 +279,7 @@ function migrate() {
       )
       // UNPKG Bundle JS
       .pipe(
-        replace(/(src=["'])(https:\/\/unpkg\.com\/bootstrap@4\.\d+\.\d+\/dist\/js\/bootstrap\.bundle(\.min)?\.js)(["'])/g, function (match, p1, p2, p3, p4) {
+        replace(/(src=["'])((?:https?:)?\/\/unpkg\.com\/bootstrap@4(?:\.\d+){0,2}(?:-[\w.]+)?\/dist\/js\/bootstrap\.bundle(\.min)?\.js)(["'])/g, function (match, p1, p2, p3, p4) {
           CDNLinksChanged++;
           return p1 + 'https://unpkg.com/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js' + p4;
         }),
@@ -144,562 +295,28 @@ function migrate() {
         }),
       )
       .pipe(
-        replace(
-          /\sdata-(animation|autohide|backdrop|boundary|container|content|custom-class|delay|dismiss|display|html|interval|keyboard|offset|parent|pause|placement|popper-config|reference|ride|selector|slide(-to)?|spy|target|template|title|toggle|touch|trigger|wrap)=/g,
-          function (match, p1) {
-            dataAttrChanged++;
-            return ' data-bs-' + p1 + '=';
-          },
-        ),
-      )
-      .pipe(
-        replace(/\[data-toggle=/g, function () {
+        replace(DATA_ATTRIBUTE, function () {
           dataAttrChanged++;
-          return '[data-bs-toggle=';
+          return 'data-bs-';
         }),
       )
+      // Attribute selectors in scripts and styles, such as $('[data-dismiss="modal"]')
       .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])badge-danger(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'text-bg-danger' + p2;
+        replace(DATA_ATTRIBUTE_SELECTOR, function () {
+          dataAttrChanged++;
+          return '[data-bs-';
         }),
       )
       .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])badge-dark(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'text-bg-dark' + p2;
+        replace(CLASS_ATTRIBUTE, function (match, start, tagName, beforeQuote, quote, classes) {
+          const result = migrateClasses(classes, tagName.toLowerCase());
+          cssClassChanged += result.changed;
+          return start + beforeQuote + quote + result.classes + quote;
         }),
       )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])badge-info(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'text-bg-info' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])badge-light(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'text-bg-light' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])badge-pill(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'rounded-pill' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])badge-primary(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'text-bg-primary' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])badge-secondary(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'text-bg-secondary' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])badge-success(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'text-bg-success' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])badge-warning(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'text-bg-warning' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])border-left(?=(?:-0)?(?![\w-]))([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'border-start' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])border-right(?=(?:-0)?(?![\w-]))([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'border-end' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])close(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'btn-close' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])custom-control-input(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'form-check-input' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])custom-control-label(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'form-check-label' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])custom-control custom-checkbox(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'form-check' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])custom-control custom-radio(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'form-check' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])custom-file-input(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'form-control' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])custom-file-label(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'form-label' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])custom-range(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'form-range' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])custom-select-sm(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'form-select-sm' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])custom-select-lg(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'form-select-lg' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])custom-select(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'form-select' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])custom-control custom-switch(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'form-check form-switch' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])dropdown-menu-left(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'dropdown-menu-start' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])dropdown-menu-sm-left(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'dropdown-menu-sm-start' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])dropdown-menu-md-left(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'dropdown-menu-md-start' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])dropdown-menu-lg-left(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'dropdown-menu-lg-start' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])dropdown-menu-xl-left(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'dropdown-menu-xl-start' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])dropdown-menu-right(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'dropdown-menu-end' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])dropdown-menu-sm-right(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'dropdown-menu-sm-end' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])dropdown-menu-md-right(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'dropdown-menu-md-end' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])dropdown-menu-lg-right(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'dropdown-menu-lg-end' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])dropdown-menu-xl-right(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'dropdown-menu-xl-end' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])dropleft(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'dropstart' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])dropright(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'dropend' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])float-left(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'float-start' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])float-sm-left(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'float-sm-start' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])float-md-left(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'float-md-start' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])float-lg-left(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'float-lg-start' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])float-xl-left(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'float-xl-start' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])float-right(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'float-end' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])float-sm-right(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'float-sm-end' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])float-md-right(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'float-md-end' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])float-lg-right(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'float-lg-end' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])float-xl-right(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'float-xl-end' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])font-italic(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'fst-italic' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])font-weight-bold(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'fw-bold' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])font-weight-bolder(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'fw-bolder' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])font-weight-light(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'fw-light' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])font-weight-lighter(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'fw-lighter' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])font-weight-normal(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'fw-normal' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])form-control-file(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'form-control' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])form-control-range(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'form-range' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])form-group(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'mb-3' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])form-inline(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'd-flex align-items-center' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])form-row(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'row' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])jumbotron-fluid(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'rounded-0 px-0' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])jumbotron(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'bg-light mb-4 rounded-2 py-5 px-3' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])media-body(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'flex-grow-1' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])media(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'd-flex' + p2;
-        }),
-      )
-      // Rewrite every ml-*, mr-*, pl-* and pr-* utility in a class attribute (not just the first one)
-      .pipe(
-        replace(/(<[^>]*\sclass\s*=\s*['"])([^'"]*)(['"])/g, function (match, p1, classes, p2) {
-          const updated = classes.replace(/(?<![\w-])([mp])([lr])-(?=(?:(?:sm|md|lg|xl)-)?(?:[0-5]|auto|n[1-5])(?![\w-]))/g, function (token, type, side) {
-            cssClassChanged++;
-            return type + (side === 'l' ? 's' : 'e') + '-';
-          });
-          return p1 + updated + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])no-gutters(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'g-0' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])pre-scrollable(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'overflow-y-scroll' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])embed-responsive-item(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + '' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])embed-responsive-16by9(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'ratio-16x9' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])embed-responsive-1by1(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'ratio-1x1' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])embed-responsive-21by9(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'ratio-21x9' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])embed-responsive-4by3(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'ratio-4x3' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])embed-responsive(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'ratio' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])rounded-left(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'rounded-start' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])rounded-lg(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'rounded-3' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])rounded-right(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'rounded-end' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])rounded-sm(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'rounded-1' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])sr-only sr-only-focusable(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'visually-hidden-focusable' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])sr-only-focusable(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'visually-hidden-focusable' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])sr-only(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'visually-hidden' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])text-hide(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'd-none' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])text-left(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'text-start' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])text-sm-left(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'text-sm-start' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])text-md-left(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'text-md-start' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])text-lg-left(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'text-lg-start' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])text-xl-left(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'text-xl-start' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])text-right(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'text-end' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])text-sm-right(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'text-sm-end' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])text-md-right(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'text-md-end' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])text-lg-right(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'text-lg-end' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])text-xl-right(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'text-xl-end' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])text-monospace(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'font-monospace' + p2;
-        }),
-      )
-      .pipe(
-        replace(/(<[^>]*class\s*=\s*['"][^'"]*)(?<![\w-])width(?![\w-])([^'"]*['"])/g, function (match, p1, p2) {
-          cssClassChanged++;
-          return p1 + 'collapse-horizontal' + p2;
-        }),
-      )
-      .pipe(replace(/<select([^>]*)\bclass=['"]([^'"]*)(?<![\w-])form-control(-lg|-sm)?(?![\w-])([^'"]*)['"]([^>]*)>/g, '<select$1class="$2form-select$3$4"$5>'))
-      .pipe(replace(/<select([^>]*)\bclass=['"]([^'"]*)(?<![\w-])form-control(?![\w-])([^'"]*['"])/g, '<select$1class="$2form-select$3'))
-      .pipe(replace('<span aria-hidden="true">&times;</span>', ''))
-      .pipe(dest(options.dest))
+      // .btn-close draws its own icon, so remove the "x" that was the content of the Bootstrap 4 close button
+      .pipe(replace(CLOSE_BUTTON, '$1'))
+      .pipe(dest(options.dest, { encoding: 'latin1' }))
       .on('data', (data) => {
         if (options.verbose) {
           console.log(`Wrote file: ${data.path}`);
@@ -715,9 +332,16 @@ function migrate() {
 function parseArgs() {
   const options = Object.assign({}, DEFAULT_OPTIONS);
 
-  const argv = process.argv;
+  // Accept both `--src ./dir` and `--src=./dir`
+  const argv = process.argv.flatMap((arg) => {
+    const flag = arg.match(/^(--(?:src|dest|glob))=([^]*)$/);
+    return flag ? [flag[1], flag[2]] : [arg];
+  });
   argv.forEach((flag, i) => {
     const value = argv[i + 1];
+    if (['--src', '--dest', '--glob'].includes(flag) && (!value || value.startsWith('--'))) {
+      throw new Error(`Missing value for the ${flag} option.`);
+    }
     switch (flag) {
       case '--src': {
         options.src = value;
