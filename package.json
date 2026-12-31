@@ -20,9 +20,10 @@
   "scripts": {
     "start": "gulp migrate --src ./src --dest ./dest",
     "htmlhint": "npx htmlhint **/*.html",
-    "lint": "npx eslint@8.57.1 *.js --fix",
+    "lint": "npx eslint@8.57.1 *.js test --fix",
     "prettier": "npx prettier@3.9.9 --write \"**/*.{html,js,json,md,yml}\"",
-    "test": "npm run lint && npm run prettier && npm run start"
+    "test": "npm run lint && npm run prettier && npm run test:unit && npm run start",
+    "test:unit": "node --test"
   },
   "dependencies": {
     "gulp": "5.0.1",

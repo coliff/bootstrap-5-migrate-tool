@@ -25,7 +25,7 @@ categories:
       - "dependencies"
   - title: "🧰 Maintenance"
     label: "chore"
-change-template: "- #$NUMBER: $TITLE"
+change-template: "- $CHANGE_REFERENCE: $CHANGE_TITLE"
 template: |
   ## Changes
 
